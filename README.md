@@ -1,13 +1,25 @@
 # ShopStream Storefront UI
 
-Next.js 14 (React 18), TypeScript and Tailwind CSS. It talks to the
-`storefront-api` repository over HTTP only.
+Next.js 14 (React 18), TypeScript and Tailwind CSS. It talks to
+[storefront-api](https://github.com/deepz2002/storefront-api) over HTTP only.
+
+Full project documentation (phases, API reference, design, demo):
+[DOCUMENTATION.md](https://github.com/deepz2002/storefront-api/blob/main/DOCUMENTATION.md).
+
+| Search | How did this match? |
+|---|---|
+| ![Search results](docs/screenshots/search.png) | ![Explanation window](docs/screenshots/explain.png) |
+| **Home** | **Related items** |
+| ![Home page](docs/screenshots/home.png) | ![Related items](docs/screenshots/related.png) |
 
 ## Setup
 
-Requires Node 18.18 or newer and the API running on port 8000.
+Requires Node 18.18 or newer and the
+[API](https://github.com/deepz2002/storefront-api#setup) running on port 8000.
 
 ```bash
+git clone https://github.com/deepz2002/storefront-ui.git
+cd storefront-ui
 npm install
 cp .env.example .env.local
 npm run dev
@@ -38,12 +50,23 @@ in a page URL. Each checkout sends an `Idempotency-Key`, reused until the cart o
 email changes, so a retry cannot order twice.
 
 "How did this match?" appears for semantic and hybrid results. For hybrid it
-first shows how each combined score is built from meaning and keywords. It shows a 2D map, a
-score ranking, the cosine calculation and a glimpse of the vectors.
+first shows how each combined score is built from meaning and keywords. It also
+shows a 2D map, a score ranking, the cosine calculation and a glimpse of the
+vectors.
 
 The results page has a **Hybrid search** switch. Until it is used, the API's
 default applies; after that the choice is remembered in the browser and sent with
 each search. It is unavailable in keyword mode.
+
+Orders are looked up by order number and email.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| "Can't reach the API" | Start the API; check `NEXT_PUBLIC_API_URL` and the API's `CORS_ORIGINS` |
+| Unstyled page after an update | `npm install`, then restart `npm run dev` |
+| "Keyword mode" badge | The API has no working `GEMINI_API_KEY` |
 
 ## Design
 
@@ -71,5 +94,7 @@ app/          pages (they fetch data)
 components/   presentational components (they render it); explain/ holds the explainer
 lib/api.ts    the only place that calls fetch
 lib/mocks.ts  sample backend
+lib/checkout.ts  one idempotency key per checkout
+lib/hybrid.ts    the remembered hybrid choice
 lib/cart.tsx  cart state (React context + localStorage)
 ```
