@@ -128,8 +128,10 @@ const httpShop: Shop = {
       path: { product_id: id },
       query: { type },
     }),
-  search: (query, limit) => post("/search/semantic", { query, limit }),
-  explain: (query, topK) => post("/search/explain", { query, topK }),
+  search: (query, limit, hybrid) =>
+    post("/search/semantic", { query, limit, hybrid }),
+  explain: (query, topK, { hybrid, limit }) =>
+    post("/search/explain", { query, topK, hybrid, limit }),
   placeOrder: (body, idempotencyKey) =>
     post("/orders", body, { "Idempotency-Key": idempotencyKey }),
   getOrder: (orderNumber, email) =>

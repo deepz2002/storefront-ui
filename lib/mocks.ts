@@ -94,14 +94,15 @@ export const mockShop: Shop = {
     return delay({ productId: id, type, items });
   },
 
-  async search(query, limit) {
+  async search(query, limit, hybrid) {
     const matches = scored(query).filter((m) => m.score > 0.5);
     const strong = matches.filter((m) => m.score >= 0.65);
     const shown = (strong.length ? strong : matches.slice(0, 3)).slice(0, limit);
     const fallback = query.toLowerCase().includes("offline");
+    const mode = fallback ? "KEYWORD_FALLBACK" : hybrid ? "HYBRID" : "SEMANTIC";
     return delay({
       query,
-      searchMode: fallback ? "KEYWORD_FALLBACK" : "SEMANTIC",
+      searchMode: mode,
       matchQuality: strong.length ? "STRONG" : shown.length ? "WEAK" : "NONE",
       topK: 10,
       minScore: 0.6,
@@ -114,12 +115,12 @@ export const mockShop: Shop = {
         stockLevel: p.stockLevel,
         score,
         vectorScore: fallback ? null : score,
-        keywordScore: fallback ? score : null,
+        keywordScore: mode === "SEMANTIC" ? null : score,
       })),
     });
   },
 
-  async explain(query, topK) {
+  async explain(query, topK, { hybrid }) {
     const all = scored(query);
     const top = all.slice(0, topK);
     const wave = (seed: number) =>
@@ -150,6 +151,23 @@ export const mockShop: Shop = {
         productNorm: 1,
       })),
       fingerprint: { query: wave(0), top1: wave(0.4) },
+      hybrid: hybrid
+        ? {
+            vectorWeight: 0.7,
+            keywordWeight: 0.3,
+            queryWords: query.toLowerCase().split(/\W+/).filter(Boolean),
+            results: top.map(({ product: p, score }, i) => ({
+              productId: p.id,
+              name: p.name,
+              vectorScore: score,
+              keywordScore: 0,
+              score: 0.7 * score,
+              matchedWords: [],
+              rank: i + 1,
+              semanticRank: i + 1,
+            })),
+          }
+        : null,
     });
   },
 

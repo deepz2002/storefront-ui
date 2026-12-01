@@ -13,6 +13,7 @@ export type SearchResponse = Schemas["SearchResponse"];
 export type SearchResult = Schemas["SearchResult"];
 export type SearchMode = SearchResponse["searchMode"];
 export type ExplainResponse = Schemas["ExplainResponse"];
+export type HybridExplanation = Schemas["HybridExplanation"];
 export type Order = Schemas["Order"];
 export type OrderPage = Schemas["OrderPage"];
 export type PlaceOrderRequest = Schemas["PlaceOrderRequest"];
@@ -27,8 +28,13 @@ export interface Shop {
   }): Promise<ProductPage>;
   getProduct(id: string): Promise<Product>;
   getRelated(id: string, type: RelatedType): Promise<RelatedResponse>;
-  search(query: string, limit: number): Promise<SearchResponse>;
-  explain(query: string, topK: number): Promise<ExplainResponse>;
+  /** `hybrid` omitted: the API's configured default applies. */
+  search(query: string, limit: number, hybrid?: boolean): Promise<SearchResponse>;
+  explain(
+    query: string,
+    topK: number,
+    search: { hybrid: boolean; limit: number },
+  ): Promise<ExplainResponse>;
   placeOrder(body: PlaceOrderRequest, idempotencyKey: string): Promise<Order>;
   getOrder(orderNumber: string, email: string): Promise<Order>;
   listOrders(email: string, page: number): Promise<OrderPage>;

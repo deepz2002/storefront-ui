@@ -12,6 +12,7 @@ import { ErrorState } from "../ErrorState";
 import { ExplainSkeleton } from "../Skeletons";
 import { CosineBreakdown } from "./CosineBreakdown";
 import { Fingerprint } from "./Fingerprint";
+import { HybridBreakdown } from "./HybridBreakdown";
 
 // the charting library is only downloaded when the modal is opened
 const chartLoading = () => <div className="h-72 animate-pulse rounded-card bg-surface-2" />;
@@ -167,6 +168,16 @@ function Explanation({ data }: { data: ExplainResponse }) {
           ))}
         </ul>
       </section>
+
+      {data.hybrid && (
+        <>
+          <HybridBreakdown hybrid={data.hybrid} minScore={data.minScore} />
+          <p className="rounded-card bg-accent-soft p-4">
+            The sections below show the <strong>meaning</strong> score on its own:
+            the cosine half of the combined score.
+          </p>
+        </>
+      )}
 
       {!first ? (
         <p className="text-muted-ink">

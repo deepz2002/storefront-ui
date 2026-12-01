@@ -37,8 +37,13 @@ The cart is saved in the browser. The lookup email stays in session storage, nev
 in a page URL. Each checkout sends an `Idempotency-Key`, reused until the cart or
 email changes, so a retry cannot order twice.
 
-"How did this match?" appears for semantic results only. It shows a 2D map, a
+"How did this match?" appears for semantic and hybrid results. For hybrid it
+first shows how each combined score is built from meaning and keywords. It shows a 2D map, a
 score ranking, the cosine calculation and a glimpse of the vectors.
+
+The results page has a **Hybrid search** switch. Until it is used, the API's
+default applies; after that the choice is remembered in the browser and sent with
+each search. It is unavailable in keyword mode.
 
 ## Design
 

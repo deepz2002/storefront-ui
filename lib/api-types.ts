@@ -197,6 +197,17 @@ export interface components {
              * @default 5
              */
             topK: number;
+            /**
+             * Limit
+             * @description The `limit` the search used
+             * @default 10
+             */
+            limit: number;
+            /**
+             * Hybrid
+             * @description Explain the hybrid ranking. Omit to use HYBRID_ENABLED.
+             */
+            hybrid?: boolean | null;
         };
         /** ExplainResponse */
         ExplainResponse: {
@@ -223,6 +234,8 @@ export interface components {
             /** Topresults */
             topResults: components["schemas"]["ExplainedResult"][];
             fingerprint: components["schemas"]["Fingerprint"];
+            /** @description Present only when explaining a hybrid search */
+            hybrid: components["schemas"]["HybridExplanation"] | null;
         };
         /**
          * ExplainedResult
@@ -264,6 +277,45 @@ export interface components {
              * @enum {string}
              */
             database: "ok" | "unavailable" | "not_configured";
+        };
+        /** HybridExplanation */
+        HybridExplanation: {
+            /** Vectorweight */
+            vectorWeight: number;
+            /** Keywordweight */
+            keywordWeight: number;
+            /**
+             * Querywords
+             * @description Words counted for the keyword score
+             */
+            queryWords: string[];
+            /** Results */
+            results: components["schemas"]["HybridResult"][];
+        };
+        /**
+         * HybridResult
+         * @description score = vectorWeight * vectorScore + keywordWeight * keywordScore
+         */
+        HybridResult: {
+            /** Productid */
+            productId: string;
+            /** Name */
+            name: string;
+            /** Vectorscore */
+            vectorScore: number;
+            /** Keywordscore */
+            keywordScore: number;
+            /** Score */
+            score: number;
+            /** Matchedwords */
+            matchedWords: string[];
+            /** Rank */
+            rank: number;
+            /**
+             * Semanticrank
+             * @description Position when ranked by meaning alone
+             */
+            semanticRank: number;
         };
         /** Order */
         Order: {
@@ -456,6 +508,11 @@ export interface components {
              * @default 10
              */
             limit: number;
+            /**
+             * Hybrid
+             * @description Blend keywords into the ranking. Omit to use HYBRID_ENABLED.
+             */
+            hybrid?: boolean | null;
         };
         /** SearchResponse */
         SearchResponse: {
