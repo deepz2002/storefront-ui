@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { Header } from "@/components/Header";
+import { CartHeader } from "@/components/CartHeader";
+import { CartProvider } from "@/lib/cart";
 
 import "./globals.css";
 
@@ -15,9 +16,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        {/* the cart count is wired to cart state in Phase 1 */}
-        <Header cartCount={0} />
-        <main className="main">{children}</main>
+        <CartProvider>
+          <CartHeader />
+          <main className="main">{children}</main>
+        </CartProvider>
       </body>
     </html>
   );

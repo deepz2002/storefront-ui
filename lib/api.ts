@@ -24,12 +24,52 @@ type RequestBody<Op> = Op extends { requestBody?: infer B }
   ? JsonOf<NonNullable<B>>
   : never;
 
+type ParametersOf<Op> = Op extends { parameters: infer P } ? P : never;
+type PathParams<Op> = ParametersOf<Op> extends { path: infer P } ? P : never;
+type QueryParams<Op> = ParametersOf<Op> extends { query?: infer Q }
+  ? NonNullable<Q>
+  : never;
+
+// `path` and `query` are required exactly when the endpoint requires them
+type GetOptions<Op> = ([PathParams<Op>] extends [never]
+  ? { path?: never }
+  : { path: PathParams<Op> }) &
+  ([QueryParams<Op>] extends [never]
+    ? { query?: never }
+    : Partial<QueryParams<Op>> extends QueryParams<Op>
+      ? { query?: QueryParams<Op> }
+      : { query: QueryParams<Op> });
+
+type GetArgs<Op> = Partial<GetOptions<Op>> extends GetOptions<Op>
+  ? [options?: GetOptions<Op>]
+  : [options: GetOptions<Op>];
+
+function buildUrl(
+  template: string,
+  path: Record<string, unknown> = {},
+  query: Record<string, unknown> = {},
+): string {
+  const filled = template.replace(/\{(\w+)\}/g, (_, name: string) =>
+    encodeURIComponent(String(path[name])),
+  );
+  const search = new URLSearchParams();
+  for (const [name, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== "") {
+      search.set(name, String(value));
+    }
+  }
+  return search.size > 0 ? `${filled}?${search}` : filled;
+}
+
+export type ErrorDetails = Schemas["ErrorDetails"];
+
 /** Every failed call throws this. `status` is 0 when the API can't be reached. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly details?: ErrorDetails | null,
   ) {
     super(message);
     this.name = "ApiError";
@@ -55,6 +95,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       response.status,
       error?.code ?? "UNKNOWN_ERROR",
       error?.message ?? `Request failed (${response.status}).`,
+      error?.details,
     );
   }
   if (body === null) {
@@ -68,8 +109,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  get<P extends PathsWith<"get">>(path: P) {
-    return request<SuccessBody<paths[P]["get"]>>(path);
+  get<P extends PathsWith<"get">>(path: P, ...args: GetArgs<paths[P]["get"]>) {
+    const options = (args[0] ?? {}) as {
+      path?: Record<string, unknown>;
+      query?: Record<string, unknown>;
+    };
+    return request<SuccessBody<paths[P]["get"]>>(
+      buildUrl(path, options.path, options.query),
+    );
   },
 
   post<P extends PathsWith<"post">>(path: P, body: RequestBody<paths[P]["post"]>) {

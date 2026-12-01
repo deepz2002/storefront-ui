@@ -11,10 +11,10 @@ export function Header({ cartCount }: { cartCount: number }) {
         </Link>
         <SearchBar />
         <nav className="nav">
-          <span>
+          <Link href="/cart">
             Cart
             <span className="cart-count">{cartCount}</span>
-          </span>
+          </Link>
           <Link href="/orders">My orders</Link>
         </nav>
       </div>

@@ -3,7 +3,7 @@
 Next.js 14 (React 18) shopper UI. It talks to the `storefront-api` repository over
 HTTP only.
 
-**Status:** Phase 0 (foundation).
+**Status:** Phase 1 (catalog and orders).
 
 ## Setup
 
@@ -15,12 +15,24 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open <http://localhost:3000>. The home page shows whether the API and database
-are reachable.
+Open <http://localhost:3000>.
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | API base URL. The only setting; no keys. |
+
+## Pages
+
+| Page | What it does |
+|---|---|
+| `/` | Product grid with paging |
+| `/products/[id]` | Detail, stock badge, add to order |
+| `/cart` | Cart and checkout by email |
+| `/orders` | Look an order up by number and email |
+| `/orders/[number]` | Confirmation and order detail |
+
+The cart is saved in the browser. The lookup email is kept in session storage so
+it never appears in a page URL. Search arrives in Phase 2.
 
 ## Scripts
 
@@ -39,4 +51,5 @@ Run `gen:api` after any API change. A broken contract then shows up as a type er
 app/          pages (they fetch data)
 components/   presentational components (they render it)
 lib/api.ts    the only place that calls fetch
+lib/cart.tsx  cart state (React context + localStorage)
 ```
