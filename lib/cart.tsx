@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 
-import type { Schemas } from "./api";
+import type { Category, Product } from "./types";
 
 const STORAGE_KEY = "shopstream.cart.v1";
 export const MAX_QUANTITY = 999;
@@ -21,7 +21,11 @@ export interface CartLine {
   /** Price when added. The order uses the price at the time it is placed. */
   price: number;
   quantity: number;
+  category?: Category;
 }
+
+/** What is needed to put something in the cart. */
+export type Addable = Pick<Product, "id" | "name" | "price" | "category">;
 
 interface Cart {
   /** False until the saved cart has been read in the browser. */
@@ -29,7 +33,7 @@ interface Cart {
   lines: CartLine[];
   count: number;
   subtotal: number;
-  add: (product: Schemas["Product"], quantity: number) => void;
+  add: (product: Addable, quantity: number) => void;
   setQuantity: (productId: string, quantity: number) => void;
   remove: (productId: string) => void;
   clear: () => void;
@@ -86,7 +90,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [lines, ready]);
 
-  const add = useCallback((product: Schemas["Product"], quantity: number) => {
+  const add = useCallback((product: Addable, quantity: number) => {
     setLines((current) => {
       const existing = current.find((l) => l.productId === product.id);
       const line: CartLine = {
@@ -94,6 +98,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         name: product.name,
         price: product.price,
         quantity: clamp((existing?.quantity ?? 0) + quantity),
+        category: product.category,
       };
       return existing
         ? current.map((l) => (l.productId === product.id ? line : l))

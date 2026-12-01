@@ -1,62 +1,73 @@
-import type { Schemas } from "@/lib/api";
-import { formatMoney } from "@/lib/format";
+import { ShoppingBag } from "lucide-react";
+import Link from "next/link";
 
-import { isSoldOut, StockBadge } from "./StockBadge";
+import { formatMoney } from "@/lib/format";
+import type { Product } from "@/lib/types";
+
+import { CATEGORY_LABELS, ProductImage } from "./ProductImage";
+import { QuantityStepper } from "./QuantityStepper";
+import { isAvailable, StockPill } from "./StockPill";
 
 export function ProductDetail({
   product,
   quantity,
-  maxQuantity,
+  added,
   onQuantityChange,
   onAdd,
 }: {
-  product: Schemas["Product"];
-  /** Raw input text, so the field can be cleared while typing. */
-  quantity: string;
-  maxQuantity: number;
-  onQuantityChange: (value: string) => void;
+  product: Product;
+  quantity: number;
+  added: boolean;
+  onQuantityChange: (value: number) => void;
   onAdd: () => void;
 }) {
-  const parsed = Number(quantity);
-  const valid =
-    Number.isInteger(parsed) && parsed >= 1 && parsed <= maxQuantity;
+  const available = isAvailable(product.stockLevel, product.status);
 
   return (
-    <article className="detail">
-      <span className="card-category">{product.category}</span>
-      <h1>{product.name}</h1>
-      <p className="price">{formatMoney(product.price)}</p>
-      <StockBadge product={product} />
-      <p className="detail-text">{product.description}</p>
-      <p className="muted">SKU {product.sku}</p>
+    <article className="grid gap-8 md:grid-cols-2 md:items-start">
+      <ProductImage
+        name={product.name}
+        category={product.category}
+        className="aspect-square w-full text-7xl"
+      />
+      <div className="flex flex-col items-start gap-4">
+        <span className="text-sm text-muted-ink">
+          {CATEGORY_LABELS[product.category]}
+        </span>
+        <h1 className="text-3xl sm:text-4xl">{product.name}</h1>
+        <p className="text-2xl font-semibold">{formatMoney(product.price)}</p>
+        <StockPill stockLevel={product.stockLevel} status={product.status} />
+        <p className="max-w-prose">{product.description}</p>
 
-      <form
-        className="row"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (valid) onAdd();
-        }}
-      >
-        <label>
-          Quantity{" "}
-          <input
-            className="input input-quantity"
-            type="number"
-            min={1}
-            max={maxQuantity}
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <QuantityStepper
+            label="Quantity"
             value={quantity}
-            onChange={(event) => onQuantityChange(event.target.value)}
-            disabled={isSoldOut(product)}
+            onChange={onQuantityChange}
+            disabled={!available}
           />
-        </label>
-        <button
-          type="submit"
-          className="button button-primary"
-          disabled={isSoldOut(product) || !valid}
-        >
-          Add to order
-        </button>
-      </form>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={!available}
+            onClick={onAdd}
+          >
+            <ShoppingBag aria-hidden className="h-5 w-5" />
+            Add to order
+          </button>
+        </div>
+        <p role="status" className="min-h-11 text-sage-ink">
+          {added && (
+            <>
+              Added to your order.{" "}
+              <Link href="/cart" className="link">
+                View cart
+              </Link>
+            </>
+          )}
+        </p>
+        <p className="text-sm text-muted-ink">SKU {product.sku}</p>
+      </div>
     </article>
   );
 }

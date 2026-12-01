@@ -2,18 +2,12 @@
 
 import { useEffect, useState } from "react";
 
-import { ApiError } from "./api";
+import { type ApiError, toApiError } from "./errors";
 
 export type RequestState<T> =
   | { status: "loading" }
   | { status: "error"; error: ApiError }
   | { status: "success"; data: T };
-
-export function toApiError(error: unknown): ApiError {
-  return error instanceof ApiError
-    ? error
-    : new ApiError(0, "UNKNOWN_ERROR", "Something went wrong.");
-}
 
 /**
  * Runs `load` and tracks its loading, error and success states.

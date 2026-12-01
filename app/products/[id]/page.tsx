@@ -1,62 +1,102 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
+import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
 import { ProductDetail } from "@/components/ProductDetail";
-import { ErrorPanel, Loading } from "@/components/States";
-import { api, type Schemas } from "@/lib/api";
-import { MAX_QUANTITY, useCart } from "@/lib/cart";
+import { RelatedStrip } from "@/components/RelatedStrip";
+import { DetailSkeleton } from "@/components/Skeletons";
+import { shop } from "@/lib/api";
+import { useCart } from "@/lib/cart";
+import type { Product, RelatedType } from "@/lib/types";
 import { useRequest } from "@/lib/useRequest";
 
 export default function ProductPage({ params }: { params: { id: string } }) {
-  const load = useCallback(
-    () =>
-      api.get("/products/{product_id}", { path: { product_id: params.id } }),
-    [params.id],
+  return (
+    <div className="page">
+      <Link href="/" className="link mb-4">
+        <ArrowLeft aria-hidden className="h-4 w-4" />
+        All products
+      </Link>
+      {/* a different product starts with a fresh quantity and tab */}
+      <ProductView key={params.id} id={params.id} />
+    </div>
   );
+}
+
+function ProductView({ id }: { id: string }) {
+  const load = useCallback(() => shop.getProduct(id), [id]);
   const { state, reload } = useRequest(load);
-  const cart = useCart();
-  const [quantity, setQuantity] = useState("1");
-  const [added, setAdded] = useState(false);
 
-  function addToCart(product: Schemas["Product"]) {
-    cart.add(product, Number(quantity));
-    setAdded(true);
+  if (state.status === "loading") return <DetailSkeleton />;
+  if (state.status === "error") {
+    return state.error.status === 404 ? (
+      <EmptyState title="This product doesn't exist.">
+        <Link href="/" className="btn-primary">
+          Back to the shop
+        </Link>
+      </EmptyState>
+    ) : (
+      <ErrorState message={state.error.message} onRetry={reload} />
+    );
   }
-
   return (
     <>
-      <p>
-        <Link href="/">← All products</Link>
-      </p>
-      {state.status === "loading" && <Loading label="Loading product…" />}
-      {state.status === "error" &&
-        (state.error.status === 404 ? (
-          <p>This product doesn&apos;t exist.</p>
-        ) : (
-          <ErrorPanel error={state.error} onRetry={reload} />
-        ))}
-      {state.status === "success" && (
-        <>
-          {/* stock is checked when the order is placed, not here */}
-          <ProductDetail
-            product={state.data}
-            quantity={quantity}
-            maxQuantity={MAX_QUANTITY}
-            onQuantityChange={(value) => {
-              setQuantity(value);
-              setAdded(false);
-            }}
-            onAdd={() => addToCart(state.data)}
-          />
-          {added && (
-            <p className="state-ok" role="status">
-              Added to your order. <Link href="/cart">View cart</Link>
-            </p>
-          )}
-        </>
-      )}
+      <Purchase product={state.data} />
+      <Related id={id} />
     </>
+  );
+}
+
+function Purchase({ product }: { product: Product }) {
+  const cart = useCart();
+  const [quantity, setQuantity] = useState(1);
+  const [added, setAdded] = useState(false);
+
+  return (
+    <ProductDetail
+      product={product}
+      quantity={quantity}
+      added={added}
+      onQuantityChange={(value) => {
+        setQuantity(value);
+        setAdded(false);
+      }}
+      // stock is checked when the order is placed
+      onAdd={() => {
+        cart.add(product, quantity);
+        setAdded(true);
+      }}
+    />
+  );
+}
+
+function Related({ id }: { id: string }) {
+  const cart = useCart();
+  const [tab, setTab] = useState<RelatedType>("SIMILAR");
+  const load = useCallback(() => shop.getRelated(id, tab), [id, tab]);
+  const { state, reload } = useRequest(load);
+
+  return (
+    <RelatedStrip
+      tab={tab}
+      state={state}
+      onTabChange={setTab}
+      onRetry={reload}
+      onAdd={(item) =>
+        cart.add(
+          {
+            id: item.productId,
+            name: item.name,
+            price: item.price,
+            category: item.category,
+          },
+          1,
+        )
+      }
+    />
   );
 }

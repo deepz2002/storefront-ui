@@ -1,12 +1,12 @@
-// The only module that calls fetch. Pages use `api`; components just render.
-// Types come from the backend's OpenAPI spec: `npm run gen:api`.
+// The only module that calls fetch. Pages use `shop`; components just render.
 import type { components, paths } from "./api-types";
+import { ApiError } from "./errors";
+import { mockShop } from "./mocks";
+import type { Shop } from "./types";
 
 const BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
 ).replace(/\/+$/, "");
-
-export type Schemas = components["schemas"];
 
 type PathsWith<M extends "get" | "post"> = {
   [P in keyof paths]: paths[P][M] extends { responses: unknown } ? P : never;
@@ -61,21 +61,6 @@ function buildUrl(
   return search.size > 0 ? `${filled}?${search}` : filled;
 }
 
-export type ErrorDetails = Schemas["ErrorDetails"];
-
-/** Every failed call throws this. `status` is 0 when the API can't be reached. */
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-    readonly details?: ErrorDetails | null,
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
-
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -90,7 +75,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const body: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const error = (body as Partial<Schemas["ErrorResponse"]> | null)?.error;
+    const error = (body as Partial<components["schemas"]["ErrorResponse"]> | null)
+      ?.error;
     throw new ApiError(
       response.status,
       error?.code ?? "UNKNOWN_ERROR",
@@ -108,22 +94,52 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export const api = {
-  get<P extends PathsWith<"get">>(path: P, ...args: GetArgs<paths[P]["get"]>) {
-    const options = (args[0] ?? {}) as {
-      path?: Record<string, unknown>;
-      query?: Record<string, unknown>;
-    };
-    return request<SuccessBody<paths[P]["get"]>>(
-      buildUrl(path, options.path, options.query),
-    );
-  },
+function get<P extends PathsWith<"get">>(
+  path: P,
+  ...args: GetArgs<paths[P]["get"]>
+) {
+  const options = (args[0] ?? {}) as {
+    path?: Record<string, unknown>;
+    query?: Record<string, unknown>;
+  };
+  return request<SuccessBody<paths[P]["get"]>>(
+    buildUrl(path, options.path, options.query),
+  );
+}
 
-  post<P extends PathsWith<"post">>(path: P, body: RequestBody<paths[P]["post"]>) {
-    return request<SuccessBody<paths[P]["post"]>>(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  },
+function post<P extends PathsWith<"post">>(
+  path: P,
+  body: RequestBody<paths[P]["post"]>,
+  headers: Record<string, string> = {},
+) {
+  return request<SuccessBody<paths[P]["post"]>>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
+const httpShop: Shop = {
+  listProducts: (query) => get("/products", { query }),
+  getProduct: (id) =>
+    get("/products/{product_id}", { path: { product_id: id } }),
+  getRelated: (id, type) =>
+    get("/products/{product_id}/related", {
+      path: { product_id: id },
+      query: { type },
+    }),
+  search: (query, limit) => post("/search/semantic", { query, limit }),
+  explain: (query, topK) => post("/search/explain", { query, topK }),
+  placeOrder: (body, idempotencyKey) =>
+    post("/orders", body, { "Idempotency-Key": idempotencyKey }),
+  getOrder: (orderNumber, email) =>
+    get("/orders/{order_ref}", {
+      path: { order_ref: orderNumber },
+      query: { customerEmail: email },
+    }),
+  listOrders: (email, page) =>
+    get("/orders", { query: { customerEmail: email, page, pageSize: 10 } }),
 };
+
+export const shop: Shop =
+  process.env.NEXT_PUBLIC_USE_MOCKS === "true" ? mockShop : httpShop;

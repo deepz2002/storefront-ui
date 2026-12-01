@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/products/{product_id}/related": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Related Products */
+        get: operations["related_products_products__product_id__related_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders": {
         parameters: {
             query?: never;
@@ -90,6 +107,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/search/semantic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Semantic Search */
+        post: operations["semantic_search_search_semantic_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/search/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Explain Search */
+        post: operations["explain_search_search_explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reindex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reindex */
+        post: operations["reindex_admin_reindex_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -119,6 +187,70 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /** ExplainRequest */
+        ExplainRequest: {
+            /** Query */
+            query: string;
+            /**
+             * Topk
+             * @default 5
+             */
+            topK: number;
+        };
+        /** ExplainResponse */
+        ExplainResponse: {
+            /** Query */
+            query: string;
+            /** Model */
+            model: string;
+            /** Dimensions */
+            dimensions: number;
+            /** Topk */
+            topK: number;
+            /**
+             * Minscore
+             * @description The cut-off search applies
+             */
+            minScore: number;
+            /** Latencyms */
+            latencyMs: number;
+            /** Productscompared */
+            productsCompared: number;
+            queryPoint: components["schemas"]["Point"];
+            /** Points */
+            points: components["schemas"]["ProductPoint"][];
+            /** Topresults */
+            topResults: components["schemas"]["ExplainedResult"][];
+            fingerprint: components["schemas"]["Fingerprint"];
+        };
+        /**
+         * ExplainedResult
+         * @description score = dotProduct / (queryNorm * productNorm)
+         */
+        ExplainedResult: {
+            /** Productid */
+            productId: string;
+            /** Name */
+            name: string;
+            /** Score */
+            score: number;
+            /** Dotproduct */
+            dotProduct: number;
+            /** Querynorm */
+            queryNorm: number;
+            /** Productnorm */
+            productNorm: number;
+        };
+        /**
+         * Fingerprint
+         * @description The first dimensions of two vectors, for drawing side by side.
+         */
+        Fingerprint: {
+            /** Query */
+            query: number[];
+            /** Top1 */
+            top1: number[];
         };
         /** HealthResponse */
         HealthResponse: {
@@ -205,6 +337,13 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["OrderLineInput"][];
         };
+        /** Point */
+        Point: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** Product */
         Product: {
             /** Id */
@@ -244,6 +383,133 @@ export interface components {
             pageSize: number;
             /** Total */
             total: number;
+        };
+        /** ProductPoint */
+        ProductPoint: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Productid */
+            productId: string;
+            /** Name */
+            name: string;
+            /**
+             * Score
+             * @description Cosine similarity to the query
+             */
+            score: number;
+            /** Intopk */
+            inTopK: boolean;
+        };
+        /** ReindexResponse */
+        ReindexResponse: {
+            /** Indexed */
+            indexed: number;
+            /** Skipped */
+            skipped: number;
+            /** Failed */
+            failed: number;
+            /** Model */
+            model: string;
+            /** Dimensions */
+            dimensions: number;
+            /** Ms */
+            ms: number;
+        };
+        /** RelatedItem */
+        RelatedItem: {
+            /** Productid */
+            productId: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: number;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "ELECTRONICS" | "APPAREL" | "HOME";
+            /** Stocklevel */
+            stockLevel: number;
+            /** Reason */
+            reason: string;
+        };
+        /** RelatedResponse */
+        RelatedResponse: {
+            /** Productid */
+            productId: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "SIMILAR" | "COMPLEMENT";
+            /** Items */
+            items: components["schemas"]["RelatedItem"][];
+        };
+        /** SearchRequest */
+        SearchRequest: {
+            /** Query */
+            query: string;
+            /**
+             * Limit
+             * @default 10
+             */
+            limit: number;
+        };
+        /** SearchResponse */
+        SearchResponse: {
+            /** Query */
+            query: string;
+            /**
+             * Searchmode
+             * @enum {string}
+             */
+            searchMode: "SEMANTIC" | "HYBRID" | "KEYWORD_FALLBACK";
+            /**
+             * Matchquality
+             * @enum {string}
+             */
+            matchQuality: "STRONG" | "WEAK" | "NONE";
+            /** Topk */
+            topK: number;
+            /** Minscore */
+            minScore: number;
+            /** Latencyms */
+            latencyMs: number;
+            /** Results */
+            results: components["schemas"]["SearchResult"][];
+        };
+        /** SearchResult */
+        SearchResult: {
+            /** Productid */
+            productId: string;
+            /** Name */
+            name: string;
+            /** Price */
+            price: number;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "ELECTRONICS" | "APPAREL" | "HOME";
+            /** Stocklevel */
+            stockLevel: number;
+            /**
+             * Score
+             * @description The score results are ranked by
+             */
+            score: number;
+            /**
+             * Vectorscore
+             * @description Cosine similarity
+             */
+            vectorScore: number | null;
+            /**
+             * Keywordscore
+             * @description Share of query words found
+             */
+            keywordScore: number | null;
         };
     };
     responses: never;
@@ -385,6 +651,57 @@ export interface operations {
             };
         };
     };
+    related_products_products__product_id__related_get: {
+        parameters: {
+            query?: {
+                type?: "SIMILAR" | "COMPLEMENT";
+            };
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatedResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_orders_orders_get: {
         parameters: {
             query: {
@@ -430,7 +747,10 @@ export interface operations {
     place_order_orders_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Send the same key when retrying; one order is created */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -513,6 +833,168 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    semantic_search_search_semantic_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    explain_search_search_explain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reindex_admin_reindex_post: {
+        parameters: {
+            query?: {
+                force?: boolean;
+            };
+            header?: {
+                "X-Internal-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReindexResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

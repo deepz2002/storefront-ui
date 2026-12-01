@@ -1,9 +1,7 @@
 # ShopStream Storefront UI
 
-Next.js 14 (React 18) shopper UI. It talks to the `storefront-api` repository over
-HTTP only.
-
-**Status:** Phase 1 (catalog and orders).
+Next.js 14 (React 18), TypeScript and Tailwind CSS. It talks to the
+`storefront-api` repository over HTTP only.
 
 ## Setup
 
@@ -19,20 +17,35 @@ Open <http://localhost:3000>.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | API base URL. The only setting; no keys. |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | API base URL |
+| `NEXT_PUBLIC_USE_MOCKS` | `false` | `true` runs on sample data with no API. Search for something containing "offline" to see keyword mode |
+
+Restart the dev server after changing either.
 
 ## Pages
 
 | Page | What it does |
 |---|---|
-| `/` | Product grid with paging |
-| `/products/[id]` | Detail, stock badge, add to order |
+| `/` | Search hero, example queries, product grid by category |
+| `/search?q=` | Results with match scores, mode badge, weak and no-match states, "How did this match?" |
+| `/products/[id]` | Detail, quantity, similar and complementary items |
 | `/cart` | Cart and checkout by email |
-| `/orders` | Look an order up by number and email |
-| `/orders/[number]` | Confirmation and order detail |
+| `/orders` | Find an order, or list the orders for an email |
+| `/orders/[orderNumber]` | Confirmation and order detail |
 
-The cart is saved in the browser. The lookup email is kept in session storage so
-it never appears in a page URL. Search arrives in Phase 2.
+The cart is saved in the browser. The lookup email stays in session storage, never
+in a page URL. Each checkout sends an `Idempotency-Key`, reused until the cart or
+email changes, so a retry cannot order twice.
+
+"How did this match?" appears for semantic results only. It shows a 2D map, a
+score ranking, the cosine calculation and a glimpse of the vectors.
+
+## Design
+
+Colours are CSS variables in `app/globals.css`; Tailwind's default palette is
+replaced, so only theme colours exist. The `*-ink` shades are darker versions
+used for text and buttons so that contrast meets WCAG AA. Motion is short and is
+reduced when the system asks for it.
 
 ## Scripts
 
@@ -44,12 +57,14 @@ it never appears in a page URL. Search arrives in Phase 2.
 | `npm run gen:api` | Regenerate `lib/api-types.ts` from the running API |
 
 Run `gen:api` after any API change. A broken contract then shows up as a type error.
+The build downloads the two fonts from Google Fonts.
 
 ## Layout
 
 ```
 app/          pages (they fetch data)
-components/   presentational components (they render it)
+components/   presentational components (they render it); explain/ holds the explainer
 lib/api.ts    the only place that calls fetch
+lib/mocks.ts  sample backend
 lib/cart.tsx  cart state (React context + localStorage)
 ```

@@ -1,8 +1,12 @@
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 
-import type { ErrorDetails } from "@/lib/api";
-import { type CartLine, MAX_QUANTITY } from "@/lib/cart";
+import type { CartLine } from "@/lib/cart";
 import { formatMoney } from "@/lib/format";
+import type { ErrorDetails } from "@/lib/types";
+
+import { ProductImage } from "./ProductImage";
+import { QuantityStepper } from "./QuantityStepper";
 
 export function CartTable({
   lines,
@@ -21,89 +25,74 @@ export function CartTable({
   onRemove: (productId: string) => void;
 }) {
   return (
-    <div className="table-wrap">
-      <table className="table">
-        <thead>
-          <tr>
-            <th>Product</th>
-            <th className="number">Price</th>
-            <th>Quantity</th>
-            <th className="number">Total</th>
-            <th aria-label="Actions" />
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((line) => {
-            const rejected = problem?.productId === line.productId;
-            const available = rejected ? problem?.available : undefined;
-            // the warning goes away once the quantity fits
-            const tooMany = available != null && line.quantity > available;
+    <div className="card">
+      <ul>
+        {lines.map((line) => {
+          const rejected = problem?.productId === line.productId;
+          const available = rejected ? problem?.available : undefined;
+          const tooMany = available != null && line.quantity > available;
 
-            return (
-              <tr key={line.productId}>
-                <td>
-                  <Link href={`/products/${line.productId}`}>{line.name}</Link>
-                  {tooMany && (
-                    <p className="state-bad">
-                      {available > 0 ? `Only ${available} left` : "Sold out"}{" "}
-                      {available > 0 && (
-                        <button
-                          type="button"
-                          className="link-button"
-                          onClick={() =>
-                            onQuantityChange(line.productId, available)
-                          }
-                        >
-                          Change to {available}
-                        </button>
-                      )}
-                    </p>
-                  )}
-                  {rejected && available == null && (
-                    <p className="state-bad">No longer available</p>
-                  )}
-                </td>
-                <td className="number">{formatMoney(line.price)}</td>
-                <td>
-                  <input
-                    className="input input-quantity"
-                    type="number"
-                    min={1}
-                    max={MAX_QUANTITY}
-                    value={line.quantity}
-                    aria-label={`Quantity of ${line.name}`}
-                    disabled={disabled}
-                    onChange={(event) => {
-                      const value = Number(event.target.value);
-                      if (value >= 1) onQuantityChange(line.productId, value);
-                    }}
-                  />
-                </td>
-                <td className="number">
-                  {formatMoney(line.price * line.quantity)}
-                </td>
-                <td>
+          return (
+            <li
+              key={line.productId}
+              className="flex flex-wrap items-center gap-3 border-b border-line p-4"
+            >
+              <ProductImage
+                name={line.name}
+                category={line.category}
+                className="h-16 w-16 shrink-0 text-xl"
+              />
+              <div className="min-w-0 flex-1 basis-40">
+                <Link
+                  href={`/products/${line.productId}`}
+                  className="inline-flex min-h-11 items-center font-serif text-lg font-medium leading-tight hover:underline"
+                >
+                  {line.name}
+                </Link>
+                <p className="text-sm text-muted-ink">
+                  {formatMoney(line.price)} each
+                </p>
+                {tooMany && available > 0 && (
                   <button
                     type="button"
-                    className="link-button"
-                    disabled={disabled}
-                    onClick={() => onRemove(line.productId)}
+                    className="link text-sm"
+                    onClick={() => onQuantityChange(line.productId, available)}
                   >
-                    Remove
+                    Change to {available}
                   </button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th colSpan={3}>Subtotal</th>
-            <th className="number">{formatMoney(subtotal)}</th>
-            <th />
-          </tr>
-        </tfoot>
-      </table>
+                )}
+                {rejected && (available == null || available === 0) && (
+                  <p className="text-sm text-rose-ink">Not available</p>
+                )}
+              </div>
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+                <QuantityStepper
+                  label={`Quantity of ${line.name}`}
+                  value={line.quantity}
+                  disabled={disabled}
+                  onChange={(value) => onQuantityChange(line.productId, value)}
+                />
+                <span className="w-20 text-right font-semibold tabular-nums">
+                  {formatMoney(line.price * line.quantity)}
+                </span>
+                <button
+                  type="button"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-ink transition duration-150 enabled:hover:bg-surface-2 disabled:opacity-40"
+                  aria-label={`Remove ${line.name}`}
+                  disabled={disabled}
+                  onClick={() => onRemove(line.productId)}
+                >
+                  <Trash2 aria-hidden className="h-5 w-5" />
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="flex items-center justify-between p-4 text-lg font-semibold">
+        <span>Subtotal</span>
+        <span className="tabular-nums">{formatMoney(subtotal)}</span>
+      </p>
     </div>
   );
 }
